@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analysis Result - DeepGuard AI</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+        }
+        .gradient-text {
+            background: linear-gradient(90deg, #00c6ff 0%, #0072ff 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .result-card {
+            background: rgba(31, 41, 55, 0.5);
+            backdrop-filter: blur(10px);
+        }
+        .confidence-bar {
+            height: 8px;
+            background: linear-gradient(90deg, #00c6ff 0%, #0072ff 100%);
+            border-radius: 4px;
+            transition: width 1s ease-in-out;
+        }
+        .image-container {
+            position: relative;
+            width: 100%;
+            height: 400px;
+            overflow: hidden;
+            border-radius: 0.5rem;
+        }
+        .analyzed-image {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            background-color: #1a1a2e;
+        }
+        .tag-overlay {
+            position: absolute;
+            border: 2px solid rgba(239, 68, 68, 0.7);
+            background-color: rgba(239, 68, 68, 0.1);
+            pointer-events: none;
+            transition: all 0.3s ease;
+        }
+        .tag-overlay:hover {
+            background-color: rgba(239, 68, 68, 0.2);
+        }
+        .tag-label {
+            position: absolute;
+            background-color: rgba(239, 68, 68, 0.9);
+            color: white;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 12px;
+            pointer-events: none;
+            white-space: nowrap;
+            z-index: 10;
+        }
+        .watermark-tag {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background-color: rgba(239, 68, 68, 0.9);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 16px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            z-index: 20;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+    </style>
+</head>
+<body class="min-h-screen text-gray-100">
+    <!-- Navigation -->
+    <nav class="bg-gray-900 bg-opacity-50 backdrop-blur-lg fixed w-full z-10">
+        <div class="container mx-auto px-6 py-4">
+            <div class="flex items-center justify-between">
+                <div class="text-2xl font-bold gradient-text">DeepGuard AI</div>
+                <a href="/" class="text-blue-400 hover:text-blue-300 transition">Back to Home</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Result Section -->
+    <div class="pt-24 pb-16 px-6">
+        <div class="container mx-auto max-w-4xl">
+            <div class="result-card rounded-xl p-8 shadow-xl">
+                <div class="text-center mb-8">
+                    <h1 class="text-4xl font-bold mb-4">
+                        Analysis Result
+                    </h1>
+                    <div class="inline-block px-6 py-2 rounded-full text-lg font-semibold
+                        {% if label == 'real' %}
+                            bg-green-500 bg-opacity-20 text-green-400
+                        {% else %}
+                            bg-red-500 bg-opacity-20 text-red-400
+                        {% endif %}">
+                        {{ label|title }}
+                    </div>
+                </div>
+
+                <div class="grid md:grid-cols-2 gap-8 items-start">
+                    <!-- Image Display -->
+                    <div class="space-y-4">
+                        <div class="image-container">
+                            <img src="{{ url_for('static', filename='uploads/' + filename) }}" 
+                                 alt="Analyzed Image" 
+                                 class="analyzed-image"
+                                 id="analyzedImage">
+                            {% if label == 'fake' %}
+                            <div class="watermark-tag">DEEPFAKE</div>
+                            <div id="tagContainer"></div>
+                            {% endif %}
+                        </div>
+                        <div class="flex justify-between items-center text-sm text-gray-400">
+                            <span>Original Image</span>
+                            <span>Analyzed on {{ timestamp }}</span>
+                        </div>
+                    </div>
+
+                    <!-- Analysis Details -->
+                    <div class="space-y-6">
+                        <div>
+                            <h3 class="text-xl font-semibold mb-2">Confidence Score</h3>
+                            <div class="bg-gray-700 rounded-full h-8 p-1">
+                                <div class="confidence-bar rounded-full h-full" style="width: 0%"></div>
+                            </div>
+                            <p class="text-right mt-2 text-gray-300">{{ confidence }}%</p>
+                        </div>
+
+                        <div>
+                            <h3 class="text-xl font-semibold mb-2">Analysis Details</h3>
+                            <div class="bg-gray-800 bg-opacity-50 rounded-lg p-4">
+                                <ul class="space-y-2">
+                                    <li class="flex items-center">
+                                        <svg class="w-5 h-5 mr-2 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                        </svg>
+                                        Image Quality: High
+                                    </li>
+                                    <li class="flex items-center">
+                                        <svg class="w-5 h-5 mr-2 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                        </svg>
+                                        Processing Time: < 1s
+                                    </li>
+                                    {% if label == 'fake' %}
+                                    <li class="flex items-center">
+                                        <svg class="w-5 h-5 mr-2 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                                        </svg>
+                                        Manipulated Regions Detected
+                                    </li>
+                                    {% endif %}
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="flex space-x-4">
+                            <a href="/" class="flex-1 bg-gray-700 hover:bg-gray-600 text-white font-semibold py-3 px-6 rounded-lg transition duration-300 text-center">
+                                Analyze Another Image
+                            </a>
+                            <button onclick="window.print()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-6 rounded-lg transition duration-300">
+                                Download Report
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 bg-opacity-50 py-8">
+        <div class="container mx-auto px-6 text-center text-gray-400">
+            <p>&copy; 2024 DeepGuard AI. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script>
+        // Animate confidence bar on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            const confidenceBar = document.querySelector('.confidence-bar');
+            confidenceBar.style.width = '0%';
+            setTimeout(() => {
+                confidenceBar.style.width = '{{ confidence }}%';
+            }, 100);
+
+            // Add tags for fake images
+            const isFake = '{{ label }}' === 'fake';
+            if (isFake) {
+                const image = document.getElementById('analyzedImage');
+                const tagContainer = document.getElementById('tagContainer');
+                const tagData = JSON.parse('{{ tags|tojson|safe }}');
+                
+                // Create tag overlays
+                tagData.forEach(tag => {
+                    const overlay = document.createElement('div');
+                    overlay.className = 'tag-overlay';
+                    overlay.style.left = tag.x + '%';
+                    overlay.style.top = tag.y + '%';
+                    overlay.style.width = tag.width + '%';
+                    overlay.style.height = tag.height + '%';
+
+                    const label = document.createElement('div');
+                    label.className = 'tag-label';
+                    label.textContent = tag.label;
+                    label.style.left = tag.x + '%';
+                    label.style.top = (tag.y - 5) + '%';
+
+                    tagContainer.appendChild(overlay);
+                    tagContainer.appendChild(label);
+                });
+            }
+        });
+    </script>
+</body>
+</html>
